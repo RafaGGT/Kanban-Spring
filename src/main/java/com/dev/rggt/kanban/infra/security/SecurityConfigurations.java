@@ -21,6 +21,8 @@ public class SecurityConfigurations {
 
     @Autowired
     private SecurityFilter securityFilter;
+    @Autowired
+    private RateLimitFilter rateLimitFilter;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -33,8 +35,11 @@ public class SecurityConfigurations {
                     req.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
                     req.requestMatchers(HttpMethod.POST, "/login").permitAll();
                     req.requestMatchers(HttpMethod.POST, "/registro").permitAll();
+                    req.requestMatchers(HttpMethod.GET, "/login/google").permitAll();
+                    req.requestMatchers(HttpMethod.GET, "/login/google/autorizado").permitAll();
                     req.anyRequest().authenticated();
                 })
+                .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(securityFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

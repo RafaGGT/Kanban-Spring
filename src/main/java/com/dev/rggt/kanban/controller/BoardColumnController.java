@@ -3,10 +3,7 @@ package com.dev.rggt.kanban.controller;
 import com.dev.rggt.kanban.domain.board.Board;
 import com.dev.rggt.kanban.domain.board.repository.BoardRepository;
 import com.dev.rggt.kanban.domain.column.BoardColumn;
-import com.dev.rggt.kanban.domain.column.dto.CreateColumnDTO;
-import com.dev.rggt.kanban.domain.column.dto.EliminarColumnDTO;
-import com.dev.rggt.kanban.domain.column.dto.ModifColumnDTO;
-import com.dev.rggt.kanban.domain.column.dto.UpdateNameColumnDTO;
+import com.dev.rggt.kanban.domain.column.dto.*;
 import com.dev.rggt.kanban.domain.column.repository.BoardColumnRepository;
 import com.dev.rggt.kanban.domain.user.Usuario;
 import jakarta.transaction.Transactional;
@@ -49,6 +46,22 @@ public class BoardColumnController {
                 .toUri();
 
         return ResponseEntity.created(uri).build();
+    }
+
+    @GetMapping("/board/{boardId}")
+    public ResponseEntity<?> obtenerColumnasPorBoard(
+            @PathVariable Long boardId,
+            @AuthenticationPrincipal Usuario user) {
+        if (user == null) return ResponseEntity.status(401).build();
+
+        var columns = boardColumnRepository.findByBoardIdOrderByPosition(boardId)
+                .stream()
+                .map(ViewColumnDTO::new)
+                .toList();
+
+        if (columns.isEmpty()) return ResponseEntity.noContent().build();
+
+        return ResponseEntity.ok(columns);
     }
 
     @DeleteMapping("/eliminar")

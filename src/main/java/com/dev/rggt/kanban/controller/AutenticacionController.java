@@ -1,8 +1,8 @@
 package com.dev.rggt.kanban.controller;
 
-
 import com.dev.rggt.kanban.domain.user.Usuario;
 import com.dev.rggt.kanban.domain.user.dto.AutenticarUserDTO;
+import com.dev.rggt.kanban.domain.user.repository.UserRepository;
 import com.dev.rggt.kanban.infra.security.DatosJWTToken;
 import com.dev.rggt.kanban.infra.service.TokenService;
 import jakarta.validation.Valid;
@@ -11,10 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/login")
@@ -26,12 +23,33 @@ public class AutenticacionController {
     @Autowired
     private TokenService tokenService;
 
+    @Autowired
+    private UserRepository userRepository;
+
     @PostMapping
-    public ResponseEntity autenticarUsuario(@RequestBody @Valid AutenticarUserDTO datosAutenticacionUsuario) {
-        Authentication authToken = new UsernamePasswordAuthenticationToken(datosAutenticacionUsuario.username(),
+    public ResponseEntity<DatosJWTToken> autenticarUsuario(
+            @RequestBody @Valid AutenticarUserDTO datosAutenticacionUsuario) {
+        Authentication authToken = new UsernamePasswordAuthenticationToken(
+                datosAutenticacionUsuario.username(),
                 datosAutenticacionUsuario.password());
         var usuarioAutenticado = authenticationManager.authenticate(authToken);
-        var JWTtoken = tokenService.generarToken((Usuario) usuarioAutenticado.getPrincipal());
-        return ResponseEntity.ok(new DatosJWTToken(JWTtoken));
+        var usuario = (Usuario) usuarioAutenticado.getPrincipal();
+
+        var accessToken = tokenService.generarToken(usuario);
+        var refreshToken = tokenService.generarRefreshToken(usuario);
+
+        return ResponseEntity.ok(new DatosJWTToken(accessToken, refreshToken));
+    }
+
+    // El frontend llama a este endpoint cuando el access token expira (recibe 401)
+    @PostMapping("/actualizar-token")
+    public ResponseEntity<DatosJWTToken> actualizarToken(@RequestBody String refreshToken) {
+        var idUsuario = Long.valueOf(tokenService.verificarToken(refreshToken));
+        var usuario = (Usuario) userRepository.findById(idUsuario).orElseThrow();
+
+        var nuevoAccessToken = tokenService.generarToken(usuario);
+        var nuevoRefreshToken = tokenService.generarRefreshToken(usuario);
+
+        return ResponseEntity.ok(new DatosJWTToken(nuevoAccessToken, nuevoRefreshToken));
     }
 }

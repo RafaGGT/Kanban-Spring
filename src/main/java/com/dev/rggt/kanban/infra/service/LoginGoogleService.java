@@ -20,7 +20,8 @@ public class LoginGoogleService {
     @Value("${google.oauth.client.id}")
     private String clientId;
 
-    private final String redirectUri = "http://localhost:8082/login/google/autorizado";
+    @Value("${google.oauth.redirect.uri}")
+    private String redirectUri;
 
     private final RestClient restClient;
 
@@ -30,7 +31,6 @@ public class LoginGoogleService {
 
     public String generarUrl() {
         String scope = "openid email profile";
-
         return "https://accounts.google.com/o/oauth2/v2/auth"
                 + "?client_id=" + urlEncode(clientId)
                 + "&redirect_uri=" + urlEncode(redirectUri)
@@ -68,16 +68,12 @@ public class LoginGoogleService {
     public String obtenerEmail(String code) {
         var idToken = this.obtenerToken(code);
         System.out.println("ID Token recibido = " + idToken);
-
         var jwtDecodificado = JWT.decode(idToken);
         System.out.println("Declaraciones devueltas por Google: " + jwtDecodificado.getClaims());
-
         String email = jwtDecodificado.getClaim("email").asString();
-
         if (email == null || email.isBlank()) {
             throw new IllegalStateException("No se pudo obtener el email desde el id_token");
         }
-
         return email;
     }
 

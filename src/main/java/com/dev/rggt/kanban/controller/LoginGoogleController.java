@@ -4,6 +4,7 @@ import com.dev.rggt.kanban.domain.user.Usuario;
 import com.dev.rggt.kanban.domain.user.repository.UserRepository;
 import com.dev.rggt.kanban.infra.service.LoginGoogleService;
 import com.dev.rggt.kanban.infra.service.TokenService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,6 +25,9 @@ public class LoginGoogleController {
     private final UserRepository usuarioRepository;
     private final TokenService tokenService;
     private final PasswordEncoder passwordEncoder;
+
+    @Value("${app.frontend.url}")
+    private String frontendBaseUrl;
 
     public LoginGoogleController(
             LoginGoogleService loginGoogleService,
@@ -46,10 +50,9 @@ public class LoginGoogleController {
     @GetMapping("/autorizado")
     public ResponseEntity<Void> autenticarUsuarioOAuth(@RequestParam String code) {
         var email = this.loginGoogleService.obtenerEmail(code);
-
         var usuarioDetails = this.usuarioRepository.findByEmail(email);
-        Usuario usuario;
 
+        Usuario usuario;
         if (usuarioDetails == null) {
             usuario = new Usuario();
             usuario.setUsername(email.split("@")[0]);
@@ -64,7 +67,7 @@ public class LoginGoogleController {
         var refreshToken = tokenService.generarRefreshToken(usuario);
         var username = usuario.getUsername();
 
-        var frontendUrl = "http://localhost:5173/oauth/callback" +
+        var frontendUrl = frontendBaseUrl + "/oauth/callback" +
                 "?token=" + accessToken +
                 "&refreshToken=" + refreshToken +
                 "&username=" + username;
